@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>备份管理 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;display:flex;align-items:center;gap:12px;}
+    
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-bottom:30px;}
+    .stat-card{background:#fff;border-radius:8px;padding:25px;box-shadow:0 2px 12px rgba(0,0,0,0.1);display:flex;align-items:center;gap:15px;}
+    .stat-icon{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;}
+    .stat-icon.blue{background:#e3f2fd;color:#1976d2;}
+    .stat-icon.green{background:#e8f5e8;color:#2e7d32;}
+    .stat-icon.orange{background:#fff3e0;color:#f57c00;}
+    .stat-icon.purple{background:#f3e5f5;color:#7b1fa2;}
+    .stat-content h4{font-size:14px;color:#666;margin-bottom:8px;}
+    .stat-content p{font-size:24px;color:#333;font-weight:700;}
+    
+    .section-card{background:#fff;border-radius:8px;padding:25px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:20px;}
+    .section-title{font-size:18px;color:#0f4c81;margin-bottom:20px;font-weight:600;display:flex;align-items:center;gap:10px;}
+    
+    .btn{padding:10px 20px;border:none;border-radius:6px;font-size:15px;font-weight:500;cursor:pointer;transition:0.3s;display:flex;align-items:center;gap:8px;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-success{background:#2e7d32;color:#fff;}
+    .btn-success:hover{background:#388e3c;transform:translateY(-2px);box-shadow:0 4px 12px rgba(46,125,50,0.3);}
+    .btn-warning{background:#ff9800;color:#fff;}
+    .btn-warning:hover{background:#f57c00;transform:translateY(-2px);box-shadow:0 4px 12px rgba(255,152,0,0.3);}
+    .btn-danger{background:#e53935;color:#fff;}
+    .btn-danger:hover{background:#d32f2f;transform:translateY(-2px);box-shadow:0 4px 12px rgba(229,57,53,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    .btn-sm{padding:6px 12px;font-size:13px;}
+    
+    .toolbar{display:flex;gap:10px;margin-bottom:20px;}
+    
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;}
+    th{background:#f8f9fa;font-weight:600;color:#333;}
+    tr:hover{background:#f8f9fa;}
+    
+    .badge{padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;display:inline-block;}
+    .badge-full{background:#e3f2fd;color:#1976d2;}
+    .badge-incremental{background:#fff3e0;color:#f57c00;}
+    
+    .form-group{margin-bottom:20px;}
+    .form-label{display:block;font-size:14px;color:#333;margin-bottom:8px;font-weight:500;}
+    .form-input{width:100%;padding:10px 15px;border:1px solid #e0e6ed;border-radius:6px;font-size:14px;transition:0.3s;}
+    .form-input:focus{outline:none;border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,0.2);}
+    .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;}
+    
+    .checkbox-group{display:flex;align-items:center;gap:10px;}
+    .checkbox-group input[type="checkbox"]{width:18px;height:18px;cursor:pointer;}
+    
+    .message{padding:15px;margin-bottom:20px;border-radius:6px;display:flex;align-items:center;gap:10px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+    .message.info{background:#e3f2fd;color:#1976d2;border:1px solid #bbdefb;}
+    
+    .dialog-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;}
+    .dialog{background:#fff;border-radius:8px;padding:30px;max-width:500px;width:90%;box-shadow:0 4px 20px rgba(0,0,0,0.3);}
+    .dialog-title{font-size:20px;color:#0f4c81;margin-bottom:20px;font-weight:600;}
+    .dialog-content{margin-bottom:20px;}
+    .dialog-actions{display:flex;justify-content:flex-end;gap:10px;}
+    
+    .hidden{display:none;}
+    .loading{text-align:center;padding:30px;}
+    .loading i{font-size:30px;color:#0f4c81;margin-right:10px;}
+    
+    .progress-bar{width:100%;height:8px;background:#e0e6ed;border-radius:4px;overflow:hidden;margin-top:10px;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#0f4c81,#0ea5e9);transition:width 0.3s;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title">
+      <i class="fa fa-shield"></i>
+      <span>备份管理</span>
+    </h1>
+    
+    <div id="message" class="message" style="display:none;"></div>
+    
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <i class="fa fa-database"></i>
+        </div>
+        <div class="stat-content">
+          <h4>总备份数</h4>
+          <p id="totalBackups">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <i class="fa fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h4>全量备份</h4>
+          <p id="fullBackups">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange">
+          <i class="fa fa-clock-o"></i>
+        </div>
+        <div class="stat-content">
+          <h4>增量备份</h4>
+          <p id="incrementalBackups">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">
+          <i class="fa fa-hdd-o"></i>
+        </div>
+        <div class="stat-content">
+          <h4>总大小 (MB)</h4>
+          <p id="totalSize">0</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section-card">
+      <h3 class="section-title">
+        <i class="fa fa-bolt"></i>
+        <span>快速操作</span>
+      </h3>
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="performBackup('auto')">
+          <i class="fa fa-download"></i>
+          <span>智能备份</span>
+        </button>
+        <button class="btn btn-success" onclick="performBackup('full')">
+          <i class="fa fa-copy"></i>
+          <span>全量备份</span>
+        </button>
+        <button class="btn btn-warning" onclick="performBackup('incremental')">
+          <i class="fa fa-clock-o"></i>
+          <span>增量备份</span>
+        </button>
+        <button class="btn btn-primary" onclick="loadBackupRecords()">
+          <i class="fa fa-refresh"></i>
+          <span>刷新列表</span>
+        </button>
+        <button class="btn btn-danger" onclick="cleanupOldBackups()">
+          <i class="fa fa-trash"></i>
+          <span>清理过期备份</span>
+        </button>
+      </div>
+      <div id="backupProgress" class="hidden">
+        <p style="margin-bottom:10px;color:#666;"><i class="fa fa-spinner fa-spin"></i> 正在备份...</p>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width:0%;"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section-card">
+      <h3 class="section-title">
+        <i class="fa fa-cog"></i>
+        <span>备份设置</span>
+      </h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">自动备份</label>
+          <div class="checkbox-group">
+            <input type="checkbox" id="autoBackupEnabled" onchange="saveConfig()">
+            <span>启用自动备份</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">导出 Excel</label>
+          <div class="checkbox-group">
+            <input type="checkbox" id="exportExcel" onchange="saveConfig()">
+            <span>同时导出 Excel</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">备份时间</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="number" id="backupHour" class="form-input" min="0" max="23" style="width:80px;" onchange="saveConfig()">
+            <span>时</span>
+            <input type="number" id="backupMinute" class="form-input" min="0" max="59" style="width:80px;" onchange="saveConfig()">
+            <span>分</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">备份类型</label>
+          <select id="backupType" class="form-input" onchange="saveConfig()">
+            <option value="incremental">增量备份</option>
+            <option value="full">全量备份</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">保留天数</label>
+          <input type="number" id="retentionDays" class="form-input" min="1" max="365" onchange="saveConfig()">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveConfig()">
+        <i class="fa fa-save"></i>
+        <span>保存配置</span>
+      </button>
+    </div>
+    
+    <div class="section-card">
+      <h3 class="section-title">
+        <i class="fa fa-history"></i>
+        <span>备份记录</span>
+      </h3>
+      <div class="table-wrapper">
+        <table id="backupTable">
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>文件名</th>
+              <th>类型</th>
+              <th>大小 (MB)</th>
+              <th>创建时间</th>
+              <th>修改时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  
+  <div id="confirmDialog" class="dialog-overlay hidden">
+    <div class="dialog">
+      <div class="dialog-title" id="dialogTitle">确认操作</div>
+      <div class="dialog-content" id="dialogContent">
+        <p>确定要执行此操作吗？</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" onclick="closeDialog()">取消</button>
+        <button class="btn btn-primary" id="dialogConfirmBtn" onclick="confirmAction()">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let backupRecords = [];
+    let currentAction = null;
+    let config = {};
+    
+    window.onload = function() {
+      loadStatistics();
+      loadBackupRecords();
+      loadConfig();
+    };
+    
+    function loadStatistics() {
+      fetch('/api/backup/statistics')
+        .then(response => response.json())
+        .then(stats => {
+          document.getElementById('totalBackups').textContent = stats.total_backups;
+          document.getElementById('fullBackups').textContent = stats.full_backups;
+          document.getElementById('incrementalBackups').textContent = stats.incremental_backups;
+          document.getElementById('totalSize').textContent = stats.total_size_mb;
+        })
+        .catch(error => {
+          showMessage('加载统计信息失败：' + error, 'error');
+        });
+    }
+    
+    function loadBackupRecords() {
+      fetch('/api/backup/records')
+        .then(response => response.json())
+        .then(records => {
+          backupRecords = records;
+          renderTable();
+          loadStatistics();
+        })
+        .catch(error => {
+          showMessage('加载备份记录失败：' + error, 'error');
+        });
+    }
+    
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      
+      if (backupRecords.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#666;">暂无备份记录</td></tr>';
+        return;
+      }
+      
+      backupRecords.forEach((record, index) => {
+        const row = document.createElement('tr');
+        const badgeClass = record.type === '全量' ? 'badge-full' : 'badge-incremental';
+        
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td style="font-family:monospace;">${record.filename}</td>
+          <td><span class="badge ${badgeClass}">${record.type}</span></td>
+          <td>${record.size_mb}</td>
+          <td>${record.create_time}</td>
+          <td>${record.modify_time}</td>
+          <td>
+            <button class="btn btn-sm btn-success" onclick="restoreBackup('${record.filename}')" title="恢复">
+              <i class="fa fa-undo"></i>
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteBackup('${record.filename}')" title="删除">
+              <i class="fa fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+    
+    function performBackup(type) {
+      const progressDiv = document.getElementById('backupProgress');
+      const progressFill = document.getElementById('progressFill');
+      progressDiv.classList.remove('hidden');
+      progressFill.style.width = '0%';
+      
+      setTimeout(() => {
+        progressFill.style.width = '30%';
+      }, 100);
+      
+      const exportExcel = document.getElementById('exportExcel').checked;
+      
+      fetch('/api/backup/perform', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ type: type, export_excel: exportExcel })
+      })
+      .then(response => response.json())
+      .then(result => {
+        progressFill.style.width = '100%';
+        setTimeout(() => {
+          progressDiv.classList.add('hidden');
+          if (result.success) {
+            showMessage(result.message, 'success');
+            loadBackupRecords();
+          } else {
+            showMessage(result.message, 'error');
+          }
+        }, 500);
+      })
+      .catch(error => {
+        progressDiv.classList.add('hidden');
+        showMessage('备份失败：' + error, 'error');
+      });
+    }
+    
+    function loadConfig() {
+      fetch('/api/backup/config')
+        .then(response => response.json())
+        .then(data => {
+          config = data;
+          document.getElementById('autoBackupEnabled').checked = data.auto_backup_enabled;
+          document.getElementById('exportExcel').checked = data.export_excel !== undefined ? data.export_excel : true;
+          document.getElementById('backupHour').value = data.backup_hour;
+          document.getElementById('backupMinute').value = data.backup_minute;
+          document.getElementById('backupType').value = data.backup_type;
+          document.getElementById('retentionDays').value = data.retention_days;
+        })
+        .catch(error => {
+          showMessage('加载配置失败：' + error, 'error');
+        });
+    }
+    
+    function saveConfig() {
+      const newConfig = {
+        auto_backup_enabled: document.getElementById('autoBackupEnabled').checked,
+        export_excel: document.getElementById('exportExcel').checked,
+        backup_hour: parseInt(document.getElementById('backupHour').value),
+        backup_minute: parseInt(document.getElementById('backupMinute').value),
+        backup_type: document.getElementById('backupType').value,
+        retention_days: parseInt(document.getElementById('retentionDays').value)
+      };
+      
+      fetch('/api/backup/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(newConfig)
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (result.success) {
+          showMessage('配置保存成功', 'success');
+          config = newConfig;
+        } else {
+          showMessage('保存配置失败：' + result.message, 'error');
+        }
+      })
+      .catch(error => {
+        showMessage('保存配置失败：' + error, 'error');
+      });
+    }
+    
+    function deleteBackup(filename) {
+      showConfirmDialog(
+        '确认删除',
+        `确定要删除备份文件 "${filename}" 吗？此操作不可恢复。`,
+        () => {
+          fetch('/api/backup/delete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ filename: filename })
+          })
+          .then(response => response.json())
+          .then(result => {
+            if (result.success) {
+              showMessage('删除成功', 'success');
+              loadBackupRecords();
+            } else {
+              showMessage('删除失败：' + result.message, 'error');
+            }
+          })
+          .catch(error => {
+            showMessage('删除失败：' + error, 'error');
+          });
+        }
+      );
+    }
+    
+    function restoreBackup(filename) {
+      showConfirmDialog(
+        '确认恢复',
+        `确定要从备份文件 "${filename}" 恢复吗？当前数据库将被备份到 recover 文件夹。`,
+        () => {
+          fetch('/api/backup/restore', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ filename: filename })
+          })
+          .then(response => response.json())
+          .then(result => {
+            if (result.success) {
+              showMessage('恢复成功！' + result.message, 'success');
+              loadBackupRecords();
+            } else {
+              showMessage('恢复失败：' + result.message, 'error');
+            }
+          })
+          .catch(error => {
+            showMessage('恢复失败：' + error, 'error');
+          });
+        }
+      );
+    }
+    
+    function cleanupOldBackups() {
+      showConfirmDialog(
+        '确认清理',
+        `确定要清理超过 ${config.retention_days || 30} 天的备份吗？`,
+        () => {
+          fetch('/api/backup/cleanup', {
+            method: 'POST'
+          })
+          .then(response => response.json())
+          .then(result => {
+            if (result.success) {
+              showMessage(result.message, 'success');
+              loadBackupRecords();
+            } else {
+              showMessage(result.message, 'error');
+            }
+          })
+          .catch(error => {
+            showMessage('清理失败：' + error, 'error');
+          });
+        }
+      );
+    }
+    
+    function showConfirmDialog(title, content, onConfirm) {
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogContent').innerHTML = `<p>${content}</p>`;
+      currentAction = onConfirm;
+      document.getElementById('confirmDialog').classList.remove('hidden');
+    }
+    
+    function closeDialog() {
+      document.getElementById('confirmDialog').classList.add('hidden');
+      currentAction = null;
+    }
+    
+    function confirmAction() {
+      if (currentAction) {
+        currentAction();
+      }
+      closeDialog();
+    }
+    
+    function showMessage(text, type) {
+      const msgDiv = document.getElementById('message');
+      msgDiv.style.display = 'block';
+      msgDiv.className = 'message ' + type;
+      msgDiv.innerHTML = `<i class="fa fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i><span>${text}</span>`;
+      
+      if (type !== 'error') {
+        setTimeout(() => {
+          msgDiv.style.display = 'none';
+        }, 3000);
+      }
+    }
+  </script>
+</body>
+</html>

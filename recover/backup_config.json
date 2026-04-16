@@ -1,0 +1,8 @@
+{
+  "auto_backup_enabled": true,
+  "backup_hour": 1,
+  "backup_minute": 0,
+  "backup_frequency": "daily",
+  "retention_days": 30,
+  "backup_type": "incremental"
+}

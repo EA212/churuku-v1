@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据查询 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;}
+    .search-card{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:30px;}
+    .search-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;}
+    .form-group{margin-bottom:20px;}
+    .form-label{display:block;font-size:16px;color:#333;margin-bottom:8px;font-weight:500;}
+    .form-input{width:100%;padding:12px 15px;border:1px solid #e0e6ed;border-radius:6px;font-size:15px;transition:0.3s;}
+    .form-input:focus{outline:none;border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,0.2);}
+    .btn{padding:12px 24px;border:none;border-radius:6px;font-size:16px;font-weight:500;cursor:pointer;transition:0.3s;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;margin-left:10px;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    .table-container{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;}
+    th{background:#f8f9fa;font-weight:600;color:#333;}
+    tr:hover{background:#f8f9fa;}
+    .search-actions{margin-top:30px;}
+    .message{padding:10px;margin-bottom:20px;border-radius:4px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title"><i class="fa fa-search"></i> 数据查询</h1>
+    
+    <div class="search-card">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">查询条件</h3>
+      <div id="message" class="message" style="display:none;"></div>
+      <div class="search-filters">
+        <div class="form-group">
+          <label class="form-label">查询类型</label>
+          <select id="queryType" class="form-input">
+            <option value="inventory">配件库存</option>
+            <option value="in">入库记录</option>
+            <option value="out">出库记录</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">关键词</label>
+          <input type="text" id="keyword" class="form-input" placeholder="请输入配件名称或规格">
+        </div>
+        <div class="form-group">
+          <label class="form-label">开始日期</label>
+          <input type="date" id="startDate" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">结束日期</label>
+          <input type="date" id="endDate" class="form-input">
+        </div>
+      </div>
+      <div class="search-actions">
+        <button class="btn btn-primary" onclick="performQuery()">查询</button>
+        <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+        <button class="btn btn-secondary" style="margin-left:10px;">导出Excel</button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">查询结果</h3>
+      <table id="resultTable">
+        <thead id="tableHeader">
+          <tr>
+            <th>序号</th>
+            <th>配件名称</th>
+            <th>规格型号</th>
+            <th>当前库存</th>
+            <th>库存预警值</th>
+            <th>计量单位</th>
+            <th>存放位置</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // 页面加载时默认显示库存数据
+    window.onload = function() {
+      loadInventoryData();
+    };
+
+    // 执行查询
+    function performQuery() {
+      const queryType = document.getElementById('queryType').value;
+      
+      switch(queryType) {
+        case 'inventory':
+          loadInventoryData();
+          break;
+        case 'in':
+        case 'out':
+          loadInventoryLogs(queryType);
+          break;
+      }
+    }
+
+    // 加载库存数据
+    function loadInventoryData() {
+      // 更新表头
+      document.getElementById('tableHeader').innerHTML = `
+        <tr>
+          <th>序号</th>
+          <th>条形码</th>
+          <th>配件名称</th>
+          <th>规格型号</th>
+          <th>当前库存</th>
+          <th>库存预警值</th>
+          <th>计量单位</th>
+          <th>存放位置</th>
+        </tr>
+      `;
+
+      fetch('/api/get-all-materials')
+        .then(response => response.json())
+        .then(materials => {
+          const keyword = document.getElementById('keyword').value.toLowerCase();
+          const filteredMaterials = materials.filter(material => {
+            return material.name.toLowerCase().includes(keyword) || 
+                   (material.specification && material.specification.toLowerCase().includes(keyword));
+          });
+
+          const tbody = document.getElementById('tableBody');
+          tbody.innerHTML = '';
+
+          filteredMaterials.forEach((material, index) => {
+            const row = document.createElement('tr');
+            const location = `${material.shelf_number || ''}-${material.row_number || ''}-${material.grid_number || ''}`;
+            row.innerHTML = `
+              <td>${index + 1}</td>
+              <td>${material.barcode}</td>
+              <td>${material.name}</td>
+              <td>${material.specification || '-'}</td>
+              <td>${material.current_stock}</td>
+              <td>${material.alert_stock}</td>
+              <td>${material.unit || '-'}</td>
+              <td>${location || '-'}</td>
+            `;
+            tbody.appendChild(row);
+          });
+        })
+        .catch(error => {
+          showMessage('加载库存数据失败：' + error, 'error');
+        });
+    }
+
+    // 加载出入库记录
+    function loadInventoryLogs(type) {
+      // 更新表头
+      document.getElementById('tableHeader').innerHTML = `
+        <tr>
+          <th>序号</th>
+          <th>配件名称</th>
+          <th>规格型号</th>
+          <th>数量</th>
+          <th>日期</th>
+          <th>操作类型</th>
+          <th>操作人</th>
+          <th>备注</th>
+        </tr>
+      `;
+
+      fetch('/api/get-inventory-logs')
+        .then(response => response.json())
+        .then(logs => {
+          const keyword = document.getElementById('keyword').value.toLowerCase();
+          const startDate = document.getElementById('startDate').value;
+          const endDate = document.getElementById('endDate').value;
+
+          const filteredLogs = logs.filter(log => {
+            // 过滤类型
+            if (log.type !== type) return false;
+            
+            // 过滤关键词
+            if (keyword && !log.material_name.toLowerCase().includes(keyword)) return false;
+            
+            // 过滤日期
+            if (startDate) {
+              const logDate = log.datetime.split(' ')[0];
+              if (logDate < startDate) return false;
+            }
+            if (endDate) {
+              const logDate = log.datetime.split(' ')[0];
+              if (logDate > endDate) return false;
+            }
+            
+            return true;
+          });
+
+          const tbody = document.getElementById('tableBody');
+          tbody.innerHTML = '';
+
+          filteredLogs.forEach((log, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${index + 1}</td>
+              <td>${log.material_name}</td>
+              <td>${log.specification || '-'}</td>
+              <td>${log.quantity}</td>
+              <td>${log.datetime}</td>
+              <td>${log.type === 'in' ? '入库' : '出库'}</td>
+              <td>${log.operator || '-'}</td>
+              <td>${log.remark || '-'}</td>
+            `;
+            tbody.appendChild(row);
+          });
+        })
+        .catch(error => {
+          showMessage('加载记录数据失败：' + error, 'error');
+        });
+    }
+
+    // 重置表单
+    function resetForm() {
+      document.getElementById('queryType').value = 'inventory';
+      document.getElementById('keyword').value = '';
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      document.getElementById('message').style.display = 'none';
+    }
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageElement = document.getElementById('message');
+      messageElement.textContent = text;
+      messageElement.className = 'message ' + type;
+      messageElement.style.display = 'block';
+
+      // 3秒后自动隐藏
+      setTimeout(() => {
+        messageElement.style.display = 'none';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

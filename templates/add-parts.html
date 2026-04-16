@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新增配件 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;}
+    .form-card{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:30px;}
+    .form-group{margin-bottom:20px;}
+    .form-label{display:block;font-size:16px;color:#333;margin-bottom:8px;font-weight:500;}
+    .form-input{width:100%;padding:12px 15px;border:1px solid #e0e6ed;border-radius:6px;font-size:15px;transition:0.3s;}
+    .form-input:focus{outline:none;border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,0.2);}
+    .btn{padding:12px 24px;border:none;border-radius:6px;font-size:16px;font-weight:500;cursor:pointer;transition:0.3s;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;margin-left:10px;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    .table-container{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);}
+    .table-wrapper{max-width:100%;overflow:hidden;}
+    .table-scroll-top{overflow-x:auto;overflow-y:hidden;height:20px;}
+    .table-scroll-top > div{height:1px;}
+    .table-inner-wrapper{overflow-x:hidden;overflow-y:auto;max-height:500px;}
+    table{width:max-content;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;white-space:nowrap;}
+    th{background:#f8f9fa;font-weight:600;color:#333;position:sticky;top:0;z-index:10;}
+    tr:hover{background:#f8f9fa;}
+    .message{padding:10px;margin-bottom:20px;border-radius:4px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+    .btn-sm{padding:6px 12px;border:none;border-radius:4px;font-size:14px;font-weight:500;cursor:pointer;transition:0.3s;margin-right:5px;}
+    .btn-edit{background:#4fc3f7;color:#fff;}
+    .btn-edit:hover{background:#29b6f6;}
+    .btn-delete{background:#ff7043;color:#fff;}
+    .btn-delete:hover{background:#ff5722;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title"><i class="fa fa-plus-circle"></i> 新增配件</h1>
+    
+    <div class="form-card">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">配件信息</h3>
+      <div id="message" class="message" style="display:none;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;">
+        <div class="form-group">
+          <label class="form-label">条形码内容</label>
+          <input type="text" id="barcode" class="form-input" placeholder="请输入条形码">
+        </div>
+        <div class="form-group">
+          <label class="form-label">二维码内容</label>
+          <input type="text" id="qrcode" class="form-input" placeholder="请输入二维码">
+        </div>
+        <div class="form-group">
+          <label class="form-label">物料品名</label>
+          <input type="text" id="name" class="form-input" placeholder="请输入物料品名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">物料昵称/别名</label>
+          <input type="text" id="nickname" class="form-input" placeholder="请输入物料昵称/别名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">品类</label>
+          <input type="text" id="category" class="form-input" placeholder="请输入品类">
+        </div>
+        <div class="form-group">
+          <label class="form-label">适用机器/机型</label>
+          <input type="text" id="machine" class="form-input" placeholder="请输入适用机器/机型">
+        </div>
+        <div class="form-group">
+          <label class="form-label">材质</label>
+          <input type="text" id="material" class="form-input" placeholder="请输入材质">
+        </div>
+        <div class="form-group">
+          <label class="form-label">厂商</label>
+          <input type="text" id="manufacturer" class="form-input" placeholder="请输入厂商">
+        </div>
+        <div class="form-group">
+          <label class="form-label">计量单位</label>
+          <input type="text" id="unit" class="form-input" placeholder="如：个、套、件">
+        </div>
+        <div class="form-group">
+          <label class="form-label">规格型号</label>
+          <input type="text" id="specification" class="form-input" placeholder="请输入规格型号">
+        </div>
+        <div class="form-group">
+          <label class="form-label">当前库存</label>
+          <input type="number" id="current_stock" class="form-input" placeholder="请输入初始库存" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">库存预警值</label>
+          <input type="number" id="alert_stock" class="form-input" placeholder="请输入库存预警值" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">存放架号</label>
+          <input type="text" id="shelf_number" class="form-input" placeholder="请输入存放架号">
+        </div>
+        <div class="form-group">
+          <label class="form-label">存放行数</label>
+          <input type="text" id="row_number" class="form-input" placeholder="请输入存放行数">
+        </div>
+        <div class="form-group">
+          <label class="form-label">存放格号</label>
+          <input type="text" id="grid_number" class="form-input" placeholder="请输入存放格号">
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label class="form-label">备注说明</label>
+          <textarea class="form-input" id="remark" rows="3" placeholder="请输入备注信息"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:30px;">
+        <button class="btn btn-primary" onclick="saveMaterial()">保存配件</button>
+        <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">配件列表</h3>
+      <div class="table-wrapper">
+        <div class="table-scroll-top" id="scrollTop">
+          <div id="scrollTopContent"></div>
+        </div>
+        <div class="table-inner-wrapper" id="scrollBottom">
+          <table id="materialsTable">
+            <thead>
+              <tr>
+                <th>操作</th>
+                <th>序号</th>
+                <th>条形码</th>
+                <th>二维码</th>
+                <th>物料品名</th>
+                <th>别名</th>
+                <th>品类</th>
+                <th>适用机器</th>
+                <th>材质</th>
+                <th>厂商</th>
+                <th>计量单位</th>
+                <th>规格型号</th>
+                <th>当前库存</th>
+                <th>预警库存</th>
+                <th>存放架号</th>
+                <th>存放行数</th>
+                <th>存放格号</th>
+                <th>备注</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let editingMaterialId = null;
+
+    // 页面加载时获取配件列表
+    window.onload = function() {
+      initScrollSync();
+      loadMaterials();
+    };
+
+    // 初始化滚动条同步
+    function initScrollSync() {
+      const scrollTop = document.getElementById('scrollTop');
+      const scrollBottom = document.getElementById('scrollBottom');
+      const scrollTopContent = document.getElementById('scrollTopContent');
+
+      // 设置顶部滚动条内容宽度与表格一致
+      function updateScrollWidth() {
+        const table = document.getElementById('materialsTable');
+        if (table) {
+          scrollTopContent.style.width = table.offsetWidth + 'px';
+          scrollTop.style.visibility = 'visible';
+        }
+      }
+
+      // 同步滚动
+      scrollTop.addEventListener('scroll', function() {
+        scrollBottom.scrollLeft = scrollTop.scrollLeft;
+      });
+
+      scrollBottom.addEventListener('scroll', function() {
+        scrollTop.scrollLeft = scrollBottom.scrollLeft;
+      });
+
+      // 延迟执行以确保表格已渲染
+      setTimeout(updateScrollWidth, 100);
+      setTimeout(updateScrollWidth, 500);
+    }
+
+    // 保存配件
+    function saveMaterial() {
+      const data = {
+        barcode: document.getElementById('barcode').value,
+        qrcode: document.getElementById('qrcode').value,
+        name: document.getElementById('name').value,
+        nickname: document.getElementById('nickname').value,
+        category: document.getElementById('category').value,
+        machine: document.getElementById('machine').value,
+        material: document.getElementById('material').value,
+        manufacturer: document.getElementById('manufacturer').value,
+        unit: document.getElementById('unit').value,
+        specification: document.getElementById('specification').value,
+        current_stock: parseInt(document.getElementById('current_stock').value) || 0,
+        alert_stock: parseInt(document.getElementById('alert_stock').value) || 0,
+        shelf_number: document.getElementById('shelf_number').value,
+        row_number: document.getElementById('row_number').value,
+        grid_number: document.getElementById('grid_number').value,
+        remark: document.getElementById('remark').value
+      };
+
+      // 验证必填字段
+      if (!data.barcode || !data.name) {
+        showMessage('条形码和物料品名为必填项', 'error');
+        return;
+      }
+
+      const url = editingMaterialId ? `/api/update-material/${editingMaterialId}` : '/api/add-material';
+      const method = 'POST';
+
+      fetch(url, {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (result.success) {
+          showMessage(editingMaterialId ? '配件更新成功' : '配件保存成功', 'success');
+          resetForm();
+          loadMaterials();
+        } else {
+          showMessage(editingMaterialId ? '配件更新失败' : '配件保存失败', 'error');
+        }
+      })
+      .catch(error => {
+        showMessage('操作失败：' + error, 'error');
+      });
+    }
+
+    // 编辑配件
+    function editMaterial(material) {
+      editingMaterialId = material.id;
+      document.getElementById('barcode').value = material.barcode || '';
+      document.getElementById('qrcode').value = material.qrcode || '';
+      document.getElementById('name').value = material.name || '';
+      document.getElementById('nickname').value = material.nickname || '';
+      document.getElementById('category').value = material.category || '';
+      document.getElementById('machine').value = material.machine || '';
+      document.getElementById('material').value = material.material || '';
+      document.getElementById('manufacturer').value = material.manufacturer || '';
+      document.getElementById('unit').value = material.unit || '';
+      document.getElementById('specification').value = material.specification || '';
+      document.getElementById('current_stock').value = material.current_stock || 0;
+      document.getElementById('alert_stock').value = material.alert_stock || 0;
+      document.getElementById('shelf_number').value = material.shelf_number || '';
+      document.getElementById('row_number').value = material.row_number || '';
+      document.getElementById('grid_number').value = material.grid_number || '';
+      document.getElementById('remark').value = material.remark || '';
+      
+      document.querySelector('.btn-primary').textContent = '更新配件';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showMessage('请在上方表单中编辑配件信息', 'success');
+    }
+
+    // 删除配件
+    function deleteMaterial(id) {
+      if (confirm('确定要删除这个配件吗？')) {
+        fetch(`/api/delete-material/${id}`, {
+          method: 'POST'
+        })
+        .then(response => response.json())
+        .then(result => {
+          if (result.success) {
+            showMessage('删除成功', 'success');
+            loadMaterials();
+          } else {
+            showMessage('删除失败', 'error');
+          }
+        })
+        .catch(error => {
+          showMessage('删除操作失败：' + error, 'error');
+        });
+      }
+    }
+
+    // 重置表单
+    function resetForm() {
+      editingMaterialId = null;
+      document.getElementById('barcode').value = '';
+      document.getElementById('qrcode').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('nickname').value = '';
+      document.getElementById('category').value = '';
+      document.getElementById('machine').value = '';
+      document.getElementById('material').value = '';
+      document.getElementById('manufacturer').value = '';
+      document.getElementById('unit').value = '';
+      document.getElementById('specification').value = '';
+      document.getElementById('current_stock').value = '';
+      document.getElementById('alert_stock').value = '';
+      document.getElementById('shelf_number').value = '';
+      document.getElementById('row_number').value = '';
+      document.getElementById('grid_number').value = '';
+      document.getElementById('remark').value = '';
+      document.getElementById('message').style.display = 'none';
+      document.querySelector('.btn-primary').textContent = '保存配件';
+    }
+
+    // 加载配件列表
+    function loadMaterials() {
+      fetch('/api/get-all-materials-full')
+        .then(response => response.json())
+        .then(materials => {
+          const tbody = document.getElementById('materialsTable').querySelector('tbody');
+          tbody.innerHTML = '';
+
+          materials.forEach((material, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>
+                <button class="btn-sm btn-edit" onclick='editMaterial(${JSON.stringify(material).replace(/'/g, "\\'")})'>编辑</button>
+                <button class="btn-sm btn-delete" onclick="deleteMaterial(${material.id})">删除</button>
+              </td>
+              <td>${index + 1}</td>
+              <td>${material.barcode || '-'}</td>
+              <td>${material.qrcode || '-'}</td>
+              <td>${material.name}</td>
+              <td>${material.nickname || '-'}</td>
+              <td>${material.category || '-'}</td>
+              <td>${material.machine || '-'}</td>
+              <td>${material.material || '-'}</td>
+              <td>${material.manufacturer || '-'}</td>
+              <td>${material.unit || '-'}</td>
+              <td>${material.specification || '-'}</td>
+              <td>${material.current_stock}</td>
+              <td>${material.alert_stock}</td>
+              <td>${material.shelf_number || '-'}</td>
+              <td>${material.row_number || '-'}</td>
+              <td>${material.grid_number || '-'}</td>
+              <td>${material.remark || '-'}</td>
+            `;
+            tbody.appendChild(row);
+          });
+          
+          // 重新更新滚动条宽度
+          setTimeout(updateScrollWidth, 100);
+        })
+        .catch(error => {
+          console.error('加载配件列表失败：', error);
+        });
+    }
+    
+    // 更新滚动条宽度
+    function updateScrollWidth() {
+      const scrollTopContent = document.getElementById('scrollTopContent');
+      const table = document.getElementById('materialsTable');
+      if (table && scrollTopContent) {
+        scrollTopContent.style.width = table.offsetWidth + 'px';
+      }
+    }
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageElement = document.getElementById('message');
+      messageElement.textContent = text;
+      messageElement.className = 'message ' + type;
+      messageElement.style.display = 'block';
+
+      // 3秒后自动隐藏
+      setTimeout(() => {
+        messageElement.style.display = 'none';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

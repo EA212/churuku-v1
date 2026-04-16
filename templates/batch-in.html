@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>批量入库 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;}
+    .form-card{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:30px;}
+    .form-group{margin-bottom:20px;}
+    .form-label{display:block;font-size:16px;color:#333;margin-bottom:8px;font-weight:500;}
+    .form-input{width:100%;padding:12px 15px;border:1px solid #e0e6ed;border-radius:6px;font-size:15px;transition:0.3s;}
+    .form-input:focus{outline:none;border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,0.2);}
+    .btn{padding:12px 24px;border:none;border-radius:6px;font-size:16px;font-weight:500;cursor:pointer;transition:0.3s;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;margin-left:10px;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    .btn-danger{background:#ff7043;color:#fff;margin-left:10px;}
+    .btn-danger:hover{background:#ff5722;}
+    .table-container{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);}
+    .table-wrapper{max-width:100%;overflow:hidden;}
+    .table-scroll-top{overflow-x:auto;overflow-y:hidden;height:20px;}
+    .table-scroll-top > div{height:1px;}
+    .table-inner-wrapper{overflow-x:hidden;overflow-y:auto;max-height:500px;}
+    table{width:max-content;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;white-space:nowrap;}
+    th{background:#f8f9fa;font-weight:600;color:#333;position:sticky;top:0;z-index:10;}
+    tr:hover{background:#f8f9fa;}
+    .message{padding:10px;margin-bottom:20px;border-radius:4px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+    .material-form{border:1px solid #e0e6ed;border-radius:6px;padding:20px;margin-bottom:20px;background:#f9f9f9;}
+    .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:15px;}
+    .form-row.full{grid-template-columns:1fr;}
+    .add-material-btn{margin-bottom:20px;}
+    .import-section{margin-bottom:30px;}
+    .textarea-large{min-height:200px;}
+    .preview-table{width:100%;margin-top:20px;}
+    .preview-table th, .preview-table td{padding:8px 12px;font-size:14px;}
+    .status-success{color:#2e7d32;}
+    .status-error{color:#c62828;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title"><i class="fa fa-plus-circle"></i> 批量入库</h1>
+    
+    <div class="form-card">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">批量入库方式</h3>
+      <div id="message" class="message" style="display:none;"></div>
+      
+      <!-- 操作人信息 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">操作人</label>
+          <input type="text" class="form-input" id="operator" placeholder="请输入操作人姓名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <input type="text" class="form-input" id="remark" placeholder="请输入备注信息">
+        </div>
+      </div>
+      
+      <!-- Excel导入方式 -->
+      <div class="import-section">
+        <h4 style="margin-bottom:15px;color:#333;">Excel文档导入</h4>
+        <div class="form-group">
+          <label class="form-label">下载Excel模板</label>
+          <a href="/static/model.xlsx" class="btn btn-secondary" download="batch-in-model.xlsx" style="margin-top:10px;display:inline-block;">
+            <i class="fa fa-download"></i> 下载模板
+          </a>
+          <p style="margin-top:10px;font-size:14px;color:#666;">请根据模板填写物料信息，包含条形码和入库数量，然后上传Excel文件</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">上传Excel文件</label>
+          <input type="file" class="form-input" id="excelFile" accept=".xlsx,.xls" style="padding:8px;">
+        </div>
+        <div style="margin-top:20px;">
+          <button class="btn btn-primary" onclick="importFromExcel()">
+            <i class="fa fa-upload"></i> 上传并预览
+          </button>
+          <button class="btn btn-secondary" onclick="clearExcelFile()">
+            <i class="fa fa-trash"></i> 清空文件
+          </button>
+        </div>
+        <div id="importPreview" style="margin-top:20px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let importedMaterials = [];
+
+    // 从Excel导入
+    function importFromExcel() {
+      const fileInput = document.getElementById('excelFile');
+      const file = fileInput.files[0];
+      const operator = document.getElementById('operator').value;
+      
+      if (!file) {
+        showMessage('请选择Excel文件', 'error');
+        return;
+      }
+      
+      if (!operator) {
+        showMessage('请输入操作人姓名', 'error');
+        return;
+      }
+      
+      if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+        showMessage('请选择Excel文件', 'error');
+        return;
+      }
+      
+      showMessage('正在解析Excel文件...', 'success');
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          
+          // 获取第一个工作表
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          
+          // 解析为JSON
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          
+          // 转换数据格式
+          importedMaterials = [];
+          jsonData.forEach((row, index) => {
+            // 尝试从多个可能的列名中提取条形码
+            const barcode = String(row['条形码'] || row['barcode'] || row['条形码内容'] || '');
+            // 尝试从多个可能的列名中提取入库数量
+            const quantity = parseInt(row['入库数量'] || row['数量'] || row['quantity'] || row['current_stock'] || row['当前库存'] || 0) || 0;
+            
+            if (barcode) {
+              // 如果没有找到入库数量，默认设置为1
+              const finalQuantity = quantity > 0 ? quantity : 1;
+              importedMaterials.push({
+                barcode: barcode,
+                quantity: finalQuantity
+              });
+            }
+          });
+          
+          if (importedMaterials.length === 0) {
+            showMessage('未能解析出有效数据，请确保Excel中包含条形码列', 'error');
+            return;
+          }
+          
+          // 验证物料是否存在
+          validateMaterials();
+        } catch (error) {
+          showMessage('Excel文件解析失败：' + error, 'error');
+          console.error('详细错误信息：', error);
+        }
+      };
+      
+      reader.onerror = function() {
+        showMessage('文件读取失败', 'error');
+      };
+      
+      reader.readAsArrayBuffer(file);
+    }
+
+    // 验证物料是否存在
+    function validateMaterials() {
+      showMessage('正在验证物料信息...', 'success');
+      
+      const validationPromises = importedMaterials.map(material => {
+        return fetch(`/api/get-material/${material.barcode}`)
+          .then(response => response.json())
+          .then(data => {
+            if (data.error) {
+              return {
+                ...material,
+                valid: false,
+                error: data.error,
+                material_info: null
+              };
+            } else {
+              return {
+                ...material,
+                valid: true,
+                error: null,
+                material_info: data
+              };
+            }
+          })
+          .catch(error => {
+            return {
+              ...material,
+              valid: false,
+              error: '网络错误',
+              material_info: null
+            };
+          });
+      });
+      
+      Promise.all(validationPromises)
+        .then(validatedMaterials => {
+          importedMaterials = validatedMaterials;
+          displayPreview();
+        });
+    }
+
+    // 显示预览
+    function displayPreview() {
+      const validCount = importedMaterials.filter(m => m.valid).length;
+      const invalidCount = importedMaterials.filter(m => !m.valid).length;
+      
+      const previewHtml = `
+        <div class="table-container">
+          <h4 style="margin-bottom:15px;">导入预览（共 ${importedMaterials.length} 条，有效：${validCount} 条，无效：${invalidCount} 条）</h4>
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>条形码</th>
+                <th>物料名称</th>
+                <th>入库数量</th>
+                <th>状态</th>
+                <th>备注</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${importedMaterials.map((material, index) => `
+                <tr ${!material.valid ? 'style="background:#ffebee;"' : ''}>
+                  <td>${index + 1}</td>
+                  <td>${material.barcode}</td>
+                  <td>${material.material_info ? material.material_info.name : '-'}</td>
+                  <td>${material.quantity}</td>
+                  <td class="${material.valid ? 'status-success' : 'status-error'}">
+                    ${material.valid ? '有效' : '无效'}
+                  </td>
+                  <td>${material.error || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          ${validCount > 0 ? `
+            <div style="margin-top:20px;">
+              <button class="btn btn-primary" onclick="batchInInventory()">
+                <i class="fa fa-save"></i> 执行批量入库
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      
+      document.getElementById('importPreview').innerHTML = previewHtml;
+      showMessage(`Excel文件解析完成，有效数据：${validCount} 条，无效数据：${invalidCount} 条`, 'success');
+    }
+
+    // 执行批量入库
+    function batchInInventory() {
+      const operator = document.getElementById('operator').value;
+      const remark = document.getElementById('remark').value;
+      
+      if (!operator) {
+        showMessage('请输入操作人姓名', 'error');
+        return;
+      }
+      
+      const validMaterials = importedMaterials.filter(m => m.valid);
+      
+      if (validMaterials.length === 0) {
+        showMessage('没有可入库的有效数据', 'error');
+        return;
+      }
+      
+      showMessage('正在执行批量入库...', 'success');
+      
+      const inventoryPromises = validMaterials.map(material => {
+        return fetch('/api/inventory/in', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            material_id: material.material_info.id,
+            quantity: material.quantity,
+            operator: operator,
+            remark: remark
+          })
+        })
+        .then(response => response.json())
+        .then(result => {
+          return {
+            ...material,
+            success: result.success,
+            message: result.message
+          };
+        })
+        .catch(error => {
+          return {
+            ...material,
+            success: false,
+            message: '网络错误'
+          };
+        });
+      });
+      
+      Promise.all(inventoryPromises)
+        .then(results => {
+          const successCount = results.filter(r => r.success).length;
+          const failedCount = results.filter(r => !r.success).length;
+          
+          // 显示执行结果
+          const resultHtml = `
+            <div class="table-container">
+              <h4 style="margin-bottom:15px;">入库结果（成功：${successCount} 条，失败：${failedCount} 条）</h4>
+              <table class="preview-table">
+                <thead>
+                  <tr>
+                    <th>序号</th>
+                    <th>条形码</th>
+                    <th>物料名称</th>
+                    <th>入库数量</th>
+                    <th>状态</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${results.map((result, index) => `
+                    <tr ${result.success ? '' : 'style="background:#ffebee;"' }>
+                      <td>${index + 1}</td>
+                      <td>${result.barcode}</td>
+                      <td>${result.material_info.name}</td>
+                      <td>${result.quantity}</td>
+                      <td class="${result.success ? 'status-success' : 'status-error'}">
+                        ${result.success ? '成功' : '失败'}
+                      </td>
+                      <td>${result.message}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              <div style="margin-top:20px;">
+                <button class="btn btn-secondary" onclick="clearExcelFile()">
+                  <i class="fa fa-refresh"></i> 重新上传
+                </button>
+              </div>
+            </div>
+          `;
+          
+          document.getElementById('importPreview').innerHTML = resultHtml;
+          showMessage(`批量入库完成，成功：${successCount} 条，失败：${failedCount} 条`, successCount > 0 ? 'success' : 'error');
+        });
+    }
+
+    // 清空Excel文件
+    function clearExcelFile() {
+      document.getElementById('excelFile').value = '';
+      document.getElementById('importPreview').innerHTML = '';
+      importedMaterials = [];
+    }
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageElement = document.getElementById('message');
+      messageElement.textContent = text;
+      messageElement.className = 'message ' + type;
+      messageElement.style.display = 'block';
+
+      // 3秒后自动隐藏
+      setTimeout(() => {
+        messageElement.style.display = 'none';
+      }, 3000);
+    }
+
+    // 初始化
+    window.onload = function() {
+      // 页面加载完成
+    };
+  </script>
+</body>
+</html>

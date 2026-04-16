@@ -1,0 +1,7 @@
+Flask
+flask-cors
+apscheduler
+zhipuai
+pandas
+openpyxl
+sniffio

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能出入库 - AI对话模式</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;min-height:100vh;display:flex;flex-direction:column;}
+    
+    .header{
+      background:linear-gradient(135deg,#1e3a8a,#0ea5e9);
+      padding:20px 30px;
+      color:#fff;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      box-shadow:0 4px 15px rgba(0,0,0,0.1);
+    }
+    .header h1{font-size:22px;display:flex;align-items:center;gap:12px;}
+    .header h1 i{font-size:26px;}
+    .header .status{display:flex;align-items:center;gap:8px;font-size:14px;}
+    .header .status .dot{width:10px;height:10px;background:#4ade80;border-radius:50%;animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+    
+    .main-container{flex:1;display:flex;max-width:1400px;margin:0 auto;width:100%;padding:20px;gap:20px;}
+    
+    .chat-panel{flex:1;display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,0.08);overflow:hidden;}
+    
+    .chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:15px;}
+    
+    .message{display:flex;gap:12px;max-width:85%;animation:fadeIn 0.3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    
+    .message.user{align-self:flex-end;flex-direction:row-reverse;}
+    .message.ai{align-self:flex-start;}
+    
+    .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+    .message.user .avatar{background:linear-gradient(135deg,#0ea5e9,#1e3a8a);color:#fff;}
+    .message.ai .avatar{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
+    
+    .message-content{background:#f1f5f9;padding:12px 16px;border-radius:16px;line-height:1.6;}
+    .message.user .message-content{background:linear-gradient(135deg,#0ea5e9,#1e3a8a);color:#fff;border-bottom-right-radius:4px;}
+    .message.ai .message-content{background:#fff;border:1px solid #e2e8f0;border-bottom-left-radius:4px;}
+    
+    .command-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:15px;margin-top:12px;}
+    .command-card-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+    .command-checkbox{width:20px;height:20px;cursor:pointer;}
+    .command-type{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+    .command-type.in{background:#dcfce7;color:#166534;}
+    .command-type.out{background:#fee2e2;color:#991b1b;}
+    
+    .command-details{display:flex;flex-wrap:wrap;gap:15px;margin-left:30px;}
+    .command-detail{display:flex;flex-direction:column;gap:4px;}
+    .command-detail label{font-size:12px;color:#64748b;}
+    .command-detail span{font-size:14px;font-weight:600;color:#1e293b;}
+    
+    .command-card.executed{opacity:0.7;background:#f8fafc;}
+    .command-card.success{border-color:#22c55e;}
+    .command-card.error{border-color:#ef4444;}
+    
+    .execute-section{margin-top:15px;display:flex;gap:10px;}
+    .btn{padding:10px 24px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+    .btn-primary{background:linear-gradient(135deg,#1e3a8a,#0ea5e9);color:#fff;}
+    .btn-primary:hover{opacity:0.9;transform:translateY(-1px);}
+    .btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+    .btn-secondary{background:#f1f5f9;color:#475569;}
+    .btn-secondary:hover{background:#e2e8f0;}
+    
+    .chat-input-section{padding:20px;border-top:1px solid #e2e8f0;background:#f8fafc;}
+    .input-wrapper{display:flex;gap:12px;align-items:flex-end;}
+    .chat-input{flex:1;padding:14px 18px;border:2px solid #e2e8f0;border-radius:12px;font-size:15px;outline:none;resize:none;min-height:50px;max-height:120px;transition:border-color 0.2s;}
+    .chat-input:focus{border-color:#0ea5e9;}
+    .send-btn{width:50px;height:50px;border:none;border-radius:50%;background:linear-gradient(135deg,#1e3a8a,#0ea5e9);color:#fff;font-size:18px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;}
+    .send-btn:hover{opacity:0.9;transform:scale(1.05);}
+    .send-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+    
+    .quick-commands{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px;}
+    .quick-command-btn{padding:8px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;font-size:13px;color:#475569;cursor:pointer;transition:all 0.2s;}
+    .quick-command-btn:hover{background:#0ea5e9;color:#fff;border-color:#0ea5e9;}
+    
+    .result-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:8px;}
+    .result-badge.success{background:#dcfce7;color:#166534;}
+    .result-badge.error{background:#fee2e2;color:#991b1b;}
+    
+    .thinking{display:flex;align-items:center;gap:8px;color:#64748b;font-size:14px;}
+    .thinking-dots{display:flex;gap:4px;}
+    .thinking-dots span{width:8px;height:8px;background:#0ea5e9;border-radius:50%;animation:bounce 1.4s infinite ease-in-out;}
+    .thinking-dots span:nth-child(1){animation-delay:-0.32s;}
+    .thinking-dots span:nth-child(2){animation-delay:-0.16s;}
+    @keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1><i class="fa fa-robot"></i> 智能出入库 - AI对话模式</h1>
+    <div class="status">
+      <span class="dot"></span>
+      <span>AI就绪</span>
+    </div>
+  </div>
+  
+  <div class="main-container">
+    <div class="chat-panel">
+      <div class="chat-messages" id="chatMessages">
+        <div class="message ai">
+          <div class="avatar"><i class="fa fa-robot"></i></div>
+          <div class="message-content">
+            您好！我是智能出入库助手。您可以用自然语言告诉我要做什么，例如：<br><br>
+            • "入库 30 个螺丝"<br>
+            • "出库 5 个轴承"<br><br>
+            我会帮您理解意图并生成操作，您确认后再执行！
+          </div>
+        </div>
+      </div>
+      
+      <div class="chat-input-section">
+        <div class="quick-commands">
+          <span style="font-size:13px;color:#64748b;margin-right:8px;">快捷示例：</span>
+          <button class="quick-command-btn" onclick="sendQuickCommand('入库 10 个螺丝')">入库 10 个螺丝</button>
+          <button class="quick-command-btn" onclick="sendQuickCommand('出库 5 个轴承')">出库 5 个轴承</button>
+          <button class="quick-command-btn" onclick="sendQuickCommand('入库 20 个螺母')">入库 20 个螺母</button>
+        </div>
+        <div class="input-wrapper">
+          <textarea class="chat-input" id="chatInput" placeholder="请输入您的需求，例如：入库 30 个螺丝..." rows="1"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <i class="fa fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    let pendingCommands = [];
+    let isLoading = false;
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function addMessage(type, content) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${type}`;
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.innerHTML = type === 'user' ? '<i class="fa fa-user"></i>' : '<i class="fa fa-robot"></i>';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      contentDiv.innerHTML = content;
+      
+      msgDiv.appendChild(avatar);
+      msgDiv.appendChild(contentDiv);
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      return contentDiv;
+    }
+    
+    function addThinkingMessage() {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message ai';
+      msgDiv.id = 'thinkingMsg';
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.innerHTML = '<i class="fa fa-robot"></i>';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      contentDiv.innerHTML = `
+        <div class="thinking">
+          <div class="thinking-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span>AI正在思考中...</span>
+        </div>
+      `;
+      
+      msgDiv.appendChild(avatar);
+      msgDiv.appendChild(contentDiv);
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function removeThinkingMessage() {
+      const thinkingMsg = document.getElementById('thinkingMsg');
+      if (thinkingMsg) thinkingMsg.remove();
+    }
+    
+    function renderCommandCard(command, index) {
+      const typeText = command.type === 'in' ? '入库' : '出库';
+      const typeClass = command.type;
+      
+      return `
+        <div class="command-card" id="cmd-${command.id}" data-id="${command.id}">
+          <div class="command-card-header">
+            <input type="checkbox" class="command-checkbox" ${command.selected ? 'checked' : ''} 
+                   ${command.executed ? 'disabled' : ''} 
+                   onchange="toggleCommand('${command.id}', this.checked)">
+            <span class="command-type ${typeClass}">${typeText}</span>
+            <span style="color:#64748b;font-size:13px;">操作 #${index + 1}</span>
+          </div>
+          <div class="command-details">
+            <div class="command-detail">
+              <label>物料名称</label>
+              <span>${escapeHtml(command.material_name)}</span>
+            </div>
+            <div class="command-detail">
+              <label>数量</label>
+              <span>${command.quantity}</span>
+            </div>
+            <div class="command-detail">
+              <label>操作人</label>
+              <span>${escapeHtml(command.operator)}</span>
+            </div>
+          </div>
+          ${command.executed ? renderResultBadge(command) : ''}
+        </div>
+      `;
+    }
+    
+    function renderResultBadge(command) {
+      if (command.result_success) {
+        return `<div class="result-badge success"><i class="fa fa-check-circle"></i> ${command.result_message}</div>`;
+      } else {
+        return `<div class="result-badge error"><i class="fa fa-times-circle"></i> ${command.result_message}</div>`;
+      }
+    }
+    
+    function toggleCommand(id, selected) {
+      const cmd = pendingCommands.find(c => c.id === id);
+      if (cmd) cmd.selected = selected;
+    }
+    
+    async function sendMessage() {
+      const message = chatInput.value.trim();
+      if (!message || isLoading) return;
+      
+      addMessage('user', escapeHtml(message));
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      
+      isLoading = true;
+      sendBtn.disabled = true;
+      addThinkingMessage();
+      
+      try {
+        const response = await fetch('/api/smart-inventory/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: message })
+        });
+        
+        const data = await response.json();
+        removeThinkingMessage();
+        
+        pendingCommands = data.commands || [];
+        
+        let aiContent = `<div style="white-space:pre-wrap;">${escapeHtml(data.message)}</div>`;
+        
+        if (pendingCommands.length > 0) {
+          aiContent += '<div style="margin-top:10px;">';
+          pendingCommands.forEach((cmd, index) => {
+            aiContent += renderCommandCard(cmd, index);
+          });
+          aiContent += `
+            <div class="execute-section">
+              <button class="btn btn-primary" id="executeBtn" onclick="executeCommands()">
+                <i class="fa fa-play"></i> 执行选中的操作
+              </button>
+              <button class="btn btn-secondary" onclick="clearCommands()">
+                <i class="fa fa-times"></i> 取消
+              </button>
+            </div>
+          `;
+          aiContent += '</div>';
+        }
+        
+        addMessage('ai', aiContent);
+        
+      } catch (error) {
+        removeThinkingMessage();
+        addMessage('ai', `<div style="color:#ef4444;"><i class="fa fa-exclamation-circle"></i> 出错了: ${escapeHtml(error.message)}</div>`);
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+      }
+    }
+    
+    async function executeCommands() {
+      const selectedCommands = pendingCommands.filter(c => c.selected && !c.executed);
+      if (selectedCommands.length === 0) {
+        alert('请至少选择一个操作！');
+        return;
+      }
+      
+      const executeBtn = document.getElementById('executeBtn');
+      if (executeBtn) {
+        executeBtn.disabled = true;
+        executeBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 执行中...';
+      }
+      
+      try {
+        const response = await fetch('/api/smart-inventory/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ commands: pendingCommands })
+        });
+        
+        const results = await response.json();
+        
+        results.forEach(result => {
+          const cmd = pendingCommands.find(c => c.id === result.id);
+          if (cmd) {
+            cmd.executed = true;
+            cmd.result_success = result.success;
+            cmd.result_message = result.message;
+            
+            const card = document.getElementById(`cmd-${result.id}`);
+            if (card) {
+              card.classList.add('executed');
+              card.classList.add(result.success ? 'success' : 'error');
+              
+              const checkbox = card.querySelector('.command-checkbox');
+              if (checkbox) checkbox.disabled = true;
+              
+              const details = card.querySelector('.command-details');
+              if (details) {
+                const badgeDiv = document.createElement('div');
+                badgeDiv.innerHTML = renderResultBadge(cmd);
+                details.parentNode.insertBefore(badgeDiv, details.nextSibling);
+              }
+            }
+          }
+        });
+        
+        if (executeBtn) {
+          executeBtn.style.display = 'none';
+        }
+        
+      } catch (error) {
+        alert('执行失败: ' + error.message);
+        if (executeBtn) {
+          executeBtn.disabled = false;
+          executeBtn.innerHTML = '<i class="fa fa-play"></i> 执行选中的操作';
+        }
+      }
+    }
+    
+    function clearCommands() {
+      pendingCommands = [];
+      const lastAiMsg = chatMessages.querySelector('.message.ai:last-child .message-content');
+      if (lastAiMsg) {
+        const executeSection = lastAiMsg.querySelector('.execute-section');
+        if (executeSection) executeSection.remove();
+      }
+    }
+    
+    function sendQuickCommand(text) {
+      chatInput.value = text;
+      sendMessage();
+    }
+    
+    chatInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    
+    chatInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+    
+    chatInput.focus();
+  </script>
+</body>
+</html>

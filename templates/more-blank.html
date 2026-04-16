@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>更多功能 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;}
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px;margin-bottom:30px;}
+    .feature-card{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);transition:0.3s;cursor:pointer;}
+    .feature-card:hover{transform:translateY(-5px);box-shadow:0 8px 24px rgba(0,0,0,0.15);}
+    .feature-icon{font-size:48px;color:#0f4c81;margin-bottom:20px;}
+    .feature-title{font-size:18px;color:#333;margin-bottom:10px;font-weight:600;}
+    .feature-desc{font-size:14px;color:#666;line-height:1.5;}
+    .system-info{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);}
+    .info-title{font-size:18px;color:#0f4c81;margin-bottom:20px;font-weight:600;}
+    .info-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e0e6ed;}
+    .info-label{color:#666;}
+    .info-value{color:#333;font-weight:500;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title"><i class="fa fa-ellipsis-h"></i> 更多功能</h1>
+    
+    <div class="card-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-cog"></i></div>
+        <h3 class="feature-title">系统设置</h3>
+        <p class="feature-desc">配置系统参数、用户权限、数据备份等系统相关设置</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-users"></i></div>
+        <h3 class="feature-title">用户管理</h3>
+        <p class="feature-desc">管理系统用户、角色权限、登录记录等用户相关功能</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-database"></i></div>
+        <h3 class="feature-title">数据备份</h3>
+        <p class="feature-desc">手动备份系统数据、恢复数据、查看备份历史</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-bar-chart"></i></div>
+        <h3 class="feature-title">统计分析</h3>
+        <p class="feature-desc">查看库存统计、出入库趋势、配件使用情况分析</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-bell"></i></div>
+        <h3 class="feature-title">消息通知</h3>
+        <p class="feature-desc">查看系统通知、设置提醒规则、管理消息订阅</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa fa-question-circle"></i></div>
+        <h3 class="feature-title">帮助中心</h3>
+        <p class="feature-desc">查看系统使用指南、常见问题解答、联系技术支持</p>
+      </div>
+    </div>
+    
+    <div class="system-info">
+      <h3 class="info-title"><i class="fa fa-info-circle"></i> 系统信息</h3>
+      <div class="info-item">
+        <span class="info-label">系统名称</span>
+        <span class="info-value">化州中药厂机修组出入库管理系统</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">系统版本</span>
+        <span class="info-value">1.0.0</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">最后更新</span>
+        <span class="info-value">2026-04-12</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">服务器状态</span>
+        <span class="info-value" style="color:#4caf50;">正常运行</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">数据库状态</span>
+        <span class="info-value" style="color:#4caf50;">连接正常</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">在线用户</span>
+        <span class="info-value">1</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

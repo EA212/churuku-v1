@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Excel 数据表格 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;display:flex;align-items:center;gap:12px;}
+    
+    .toolbar{background:#fff;border-radius:8px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;}
+    .toolbar-left{display:flex;align-items:center;gap:15px;}
+    .toolbar-title{font-size:18px;color:#333;font-weight:600;}
+    .toolbar-actions{display:flex;align-items:center;gap:10px;}
+    
+    .btn{padding:10px 20px;border:none;border-radius:6px;font-size:15px;font-weight:500;cursor:pointer;transition:0.3s;display:flex;align-items:center;gap:8px;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-success{background:#2e7d32;color:#fff;}
+    .btn-success:hover{background:#388e3c;transform:translateY(-2px);box-shadow:0 4px 12px rgba(46,125,50,0.3);}
+    .btn-warning{background:#ff9800;color:#fff;}
+    .btn-warning:hover{background:#f57c00;transform:translateY(-2px);box-shadow:0 4px 12px rgba(255,152,0,0.3);}
+    .btn-danger{background:#e53935;color:#fff;}
+    .btn-danger:hover{background:#d32f2f;transform:translateY(-2px);box-shadow:0 4px 12px rgba(229,57,53,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    
+    .mode-indicator{padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;}
+    .mode-indicator.view{background:#e3f2fd;color:#1976d2;}
+    .mode-indicator.edit{background:#fff3e0;color:#f57c00;}
+    
+    .table-container{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.1);overflow:hidden;}
+    .table-wrapper{overflow-x:auto;max-height:calc(100vh - 250px);overflow-y:auto;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;white-space:nowrap;}
+    th{background:#f8f9fa;font-weight:600;color:#333;position:sticky;top:0;z-index:10;}
+    tr:hover{background:#f8f9fa;}
+    
+    .editable-cell{background:#fffde7;cursor:pointer;position:relative;}
+    .editable-cell:hover{background:#fff59d;}
+    .editable-cell input{width:100%;padding:8px;border:2px solid #ff9800;border-radius:4px;font-size:14px;}
+    .editable-cell select{width:100%;padding:8px;border:2px solid #ff9800;border-radius:4px;font-size:14px;background:#fff;}
+    
+    .cell-editing{background:#fff9c4;}
+    
+    .status-bar{padding:15px 20px;background:#f8f9fa;border-top:1px solid #e0e6ed;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#666;}
+    .status-left{display:flex;align-items:center;gap:15px;}
+    .status-item{display:flex;align-items:center;gap:5px;}
+    .status-item i{color:#0f4c81;}
+    
+    .message{padding:15px;margin-bottom:20px;border-radius:6px;display:flex;align-items:center;gap:10px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+    .message.info{background:#e3f2fd;color:#1976d2;border:1px solid #bbdefb;}
+    
+    .loading{display:flex;align-items:center;justify-content:center;padding:50px;}
+    .loading i{font-size:40px;color:#0f4c81;margin-right:15px;}
+    
+    .dialog-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;}
+    .dialog{background:#fff;border-radius:8px;padding:30px;max-width:500px;width:90%;box-shadow:0 4px 20px rgba(0,0,0,0.3);}
+    .dialog-title{font-size:20px;color:#0f4c81;margin-bottom:20px;font-weight:600;}
+    .dialog-content{margin-bottom:20px;}
+    .dialog-actions{display:flex;justify-content:flex-end;gap:10px;}
+    
+    .hidden{display:none;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title">
+      <i class="fa fa-table"></i>
+      <span>Excel 数据表格</span>
+    </h1>
+    
+    <div id="message" class="message" style="display:none;"></div>
+    
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="toolbar-title">配件库存数据管理</span>
+        <span id="modeIndicator" class="mode-indicator view">
+          <i class="fa fa-eye"></i>
+          <span>查看模式</span>
+        </span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="toggleEditBtn" class="btn btn-warning" onclick="toggleEditMode()">
+          <i class="fa fa-edit"></i>
+          <span>进入编辑模式</span>
+        </button>
+        <button id="saveBtn" class="btn btn-success hidden" onclick="saveChanges()">
+          <i class="fa fa-save"></i>
+          <span>保存更改</span>
+        </button>
+        <button id="cancelBtn" class="btn btn-secondary hidden" onclick="cancelChanges()">
+          <i class="fa fa-times"></i>
+          <span>取消</span>
+        </button>
+        <button class="btn btn-primary" onclick="refreshData()">
+          <i class="fa fa-refresh"></i>
+          <span>刷新</span>
+        </button>
+        <button class="btn btn-success" onclick="exportExcel()">
+          <i class="fa fa-file-excel-o"></i>
+          <span>导出 Excel</span>
+        </button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <div class="table-wrapper">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>条形码</th>
+              <th>二维码</th>
+              <th>配件名称</th>
+              <th>别名</th>
+              <th>类别</th>
+              <th>设备</th>
+              <th>材质</th>
+              <th>厂商</th>
+              <th>单位</th>
+              <th>规格型号</th>
+              <th>当前库存</th>
+              <th>预警库存</th>
+              <th>货架号</th>
+              <th>行号</th>
+              <th>格号</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+      </div>
+      <div class="status-bar">
+        <div class="status-left">
+          <div class="status-item">
+            <i class="fa fa-database"></i>
+            <span>总记录数：<strong id="totalRecords">0</strong></span>
+          </div>
+          <div class="status-item">
+            <i class="fa fa-pencil"></i>
+            <span>已修改：<strong id="modifiedCount">0</strong></span>
+          </div>
+        </div>
+        <div class="status-right">
+          <span id="lastUpdate">最后更新：-</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div id="confirmDialog" class="dialog-overlay hidden">
+    <div class="dialog">
+      <div class="dialog-title">确认保存</div>
+      <div class="dialog-content">
+        <p>确定要保存所有更改吗？此操作将直接修改数据库内容。</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" onclick="closeDialog()">取消</button>
+        <button class="btn btn-success" onclick="confirmSave()">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isEditMode = false;
+    let originalData = [];
+    let modifiedData = {};
+    let allMaterials = [];
+    
+    window.onload = function() {
+      loadMaterials();
+    };
+    
+    function loadMaterials() {
+      showLoading();
+      fetch('/api/get-all-materials-full')
+        .then(response => response.json())
+        .then(materials => {
+          allMaterials = materials;
+          originalData = JSON.parse(JSON.stringify(materials));
+          renderTable();
+          updateLastUpdateTime();
+          hideMessage();
+        })
+        .catch(error => {
+          showMessage('加载数据失败：' + error, 'error');
+        });
+    }
+    
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      
+      allMaterials.forEach((material, index) => {
+        const row = document.createElement('tr');
+        row.dataset.id = material.id;
+        
+        const cells = [
+          index + 1,
+          material.barcode || '-',
+          material.qrcode || '-',
+          material.name,
+          material.nickname || '-',
+          material.category || '-',
+          material.machine || '-',
+          material.material || '-',
+          material.manufacturer || '-',
+          material.unit || '-',
+          material.specification || '-',
+          material.current_stock,
+          material.alert_stock,
+          material.shelf_number || '-',
+          material.row_number || '-',
+          material.grid_number || '-',
+          material.remark || '-'
+        ];
+        
+        const editableFields = ['name', 'nickname', 'category', 'machine', 'material', 'manufacturer', 'unit', 'specification', 'current_stock', 'alert_stock', 'shelf_number', 'row_number', 'grid_number', 'remark'];
+        
+        cells.forEach((cell, cellIndex) => {
+          const td = document.createElement('td');
+          const fieldName = ['id', 'barcode', 'qrcode', 'name', 'nickname', 'category', 'machine', 'material', 'manufacturer', 'unit', 'specification', 'current_stock', 'alert_stock', 'shelf_number', 'row_number', 'grid_number', 'remark'][cellIndex];
+          
+          if (isEditMode && editableFields.includes(fieldName)) {
+            td.className = 'editable-cell';
+            if (fieldName === 'current_stock' || fieldName === 'alert_stock') {
+              td.innerHTML = `<input type="number" value="${cell}" data-field="${fieldName}" data-id="${material.id}" onchange="onCellChange(${material.id}, '${fieldName}', this.value)">`;
+            } else {
+              td.innerHTML = `<input type="text" value="${cell}" data-field="${fieldName}" data-id="${material.id}" onchange="onCellChange(${material.id}, '${fieldName}', this.value)">`;
+            }
+            td.classList.add('cell-editing');
+          } else {
+            td.textContent = cell;
+          }
+          
+          row.appendChild(td);
+        });
+        
+        tbody.appendChild(row);
+      });
+      
+      document.getElementById('totalRecords').textContent = allMaterials.length;
+      document.getElementById('modifiedCount').textContent = Object.keys(modifiedData).length;
+    }
+    
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const modeIndicator = document.getElementById('modeIndicator');
+      const toggleBtn = document.getElementById('toggleEditBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const cancelBtn = document.getElementById('cancelBtn');
+      
+      if (isEditMode) {
+        modeIndicator.className = 'mode-indicator edit';
+        modeIndicator.innerHTML = '<i class="fa fa-pencil"></i><span>编辑模式</span>';
+        toggleBtn.innerHTML = '<i class="fa fa-check"></i><span>完成编辑</span>';
+        saveBtn.classList.remove('hidden');
+        cancelBtn.classList.remove('hidden');
+        modifiedData = {};
+      } else {
+        modeIndicator.className = 'mode-indicator view';
+        modeIndicator.innerHTML = '<i class="fa fa-eye"></i><span>查看模式</span>';
+        toggleBtn.innerHTML = '<i class="fa fa-edit"></i><span>进入编辑模式</span>';
+        saveBtn.classList.add('hidden');
+        cancelBtn.classList.add('hidden');
+        modifiedData = {};
+      }
+      
+      renderTable();
+    }
+    
+    function onCellChange(materialId, field, value) {
+      if (!modifiedData[materialId]) {
+        modifiedData[materialId] = {};
+      }
+      modifiedData[materialId][field] = value;
+      document.getElementById('modifiedCount').textContent = Object.keys(modifiedData).length;
+    }
+    
+    function saveChanges() {
+      if (Object.keys(modifiedData).length === 0) {
+        showMessage('没有需要保存的更改', 'info');
+        return;
+      }
+      
+      document.getElementById('confirmDialog').classList.remove('hidden');
+    }
+    
+    function closeDialog() {
+      document.getElementById('confirmDialog').classList.add('hidden');
+    }
+    
+    function confirmSave() {
+      closeDialog();
+      showLoading();
+      
+      const promises = [];
+      for (const [materialId, changes] of Object.entries(modifiedData)) {
+        promises.push(
+          fetch('/api/update-material/' + materialId, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(changes)
+          })
+        );
+      }
+      
+      Promise.all(promises)
+        .then(results => Promise.all(results.map(r => r.json())))
+        .then(responses => {
+          const successCount = responses.filter(r => r.success).length;
+          const failCount = responses.length - successCount;
+          
+          if (failCount === 0) {
+            showMessage(`成功保存 ${successCount} 条记录的更改`, 'success');
+            modifiedData = {};
+            toggleEditMode();
+            loadMaterials();
+          } else {
+            showMessage(`保存完成：成功 ${successCount} 条，失败 ${failCount} 条`, 'error');
+          }
+        })
+        .catch(error => {
+          showMessage('保存失败：' + error, 'error');
+        });
+    }
+    
+    function cancelChanges() {
+      if (Object.keys(modifiedData).length > 0) {
+        if (confirm('确定要取消所有未保存的更改吗？')) {
+          modifiedData = {};
+          toggleEditMode();
+          renderTable();
+          showMessage('已取消所有未保存的更改', 'info');
+        }
+      } else {
+        toggleEditMode();
+      }
+    }
+    
+    function refreshData() {
+      if (Object.keys(modifiedData).length > 0) {
+        if (confirm('有未保存的更改，确定要刷新数据吗？未保存的更改将丢失。')) {
+          modifiedData = {};
+          loadMaterials();
+        }
+      } else {
+        loadMaterials();
+      }
+    }
+    
+    function showLoading() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:50px;"><div class="loading"><i class="fa fa-spinner fa-spin"></i><span>加载中...</span></div></td></tr>';
+    }
+    
+    function showMessage(text, type) {
+      const msgDiv = document.getElementById('message');
+      msgDiv.style.display = 'block';
+      msgDiv.className = 'message ' + type;
+      msgDiv.innerHTML = `<i class="fa fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i><span>${text}</span>`;
+      
+      if (type !== 'error') {
+        setTimeout(() => {
+          msgDiv.style.display = 'none';
+        }, 3000);
+      }
+    }
+    
+    function hideMessage() {
+      document.getElementById('message').style.display = 'none';
+    }
+    
+    function updateLastUpdateTime() {
+      const now = new Date();
+      const timeStr = now.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      document.getElementById('lastUpdate').textContent = '最后更新：' + timeStr;
+    }
+    
+    function exportExcel() {
+      showMessage('正在导出 Excel...', 'info');
+      
+      fetch('/api/export-excel')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('导出失败');
+          }
+          return response.blob();
+        })
+        .then(blob => {
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `inventory_${new Date().toISOString().slice(0,10)}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          showMessage('Excel 导出成功', 'success');
+        })
+        .catch(error => {
+          showMessage('导出失败：' + error, 'error');
+        });
+    }
+  </script>
+</body>
+</html>

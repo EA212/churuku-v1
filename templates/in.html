@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>入库管理 - 化州中药厂机修组</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:#f5f7fa;}
+    .container{padding:30px;}
+    .page-title{font-size:24px;color:#0f4c81;margin-bottom:30px;font-weight:600;}
+    .form-card{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);margin-bottom:30px;}
+    .form-group{margin-bottom:20px;}
+    .form-label{display:block;font-size:16px;color:#333;margin-bottom:8px;font-weight:500;}
+    .form-input{width:100%;padding:12px 15px;border:1px solid #e0e6ed;border-radius:6px;font-size:15px;transition:0.3s;}
+    .form-input:focus{outline:none;border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,0.2);}
+    .btn{padding:12px 24px;border:none;border-radius:6px;font-size:16px;font-weight:500;cursor:pointer;transition:0.3s;}
+    .btn-primary{background:#0f4c81;color:#fff;}
+    .btn-primary:hover{background:#1a5f99;transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,76,129,0.3);}
+    .btn-secondary{background:#e0e6ed;color:#333;margin-left:10px;}
+    .btn-secondary:hover{background:#d0d7e0;}
+    .table-container{background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 12px rgba(0,0,0,0.1);}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #e0e6ed;}
+    th{background:#f8f9fa;font-weight:600;color:#333;}
+    tr:hover{background:#f8f9fa;}
+    .message{padding:10px;margin-bottom:20px;border-radius:4px;}
+    .message.success{background:#e8f5e8;color:#2e7d32;border:1px solid #c8e6c9;}
+    .message.error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title"><i class="fa fa-arrow-down"></i> 入库管理</h1>
+    
+    <div class="form-card">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">新增入库记录</h3>
+      <div id="message" class="message" style="display:none;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;">
+        <div class="form-group">
+          <label class="form-label">条形码</label>
+          <input type="text" id="barcode" class="form-input" placeholder="请输入条形码">
+        </div>
+        <div class="form-group">
+          <label class="form-label">配件名称</label>
+          <input type="text" id="name" class="form-input" placeholder="请输入配件名称" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">规格型号</label>
+          <input type="text" id="specification" class="form-input" placeholder="请输入规格型号" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">入库数量</label>
+          <input type="number" id="quantity" class="form-input" placeholder="请输入数量" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">入库人员</label>
+          <input type="text" id="operator" class="form-input" placeholder="请输入入库人员">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <input type="text" id="remark" class="form-input" placeholder="请输入备注">
+        </div>
+      </div>
+      <div style="margin-top:30px;">
+        <button class="btn btn-primary" onclick="handleInbound()">确认入库</button>
+        <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+      </div>
+    </div>
+    
+    <div class="table-container">
+      <h3 style="margin-bottom:20px;color:#0f4c81;">入库记录</h3>
+      <table id="inventoryTable">
+        <thead>
+          <tr>
+            <th>序号</th>
+            <th>配件名称</th>
+            <th>规格型号</th>
+            <th>入库数量</th>
+            <th>入库日期</th>
+            <th>入库人员</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentMaterial = null;
+
+    // 页面加载时获取入库记录
+    window.onload = function() {
+      loadInventoryLogs();
+    };
+
+    // 监听条形码输入，自动查询物料信息
+    document.getElementById('barcode').addEventListener('change', function() {
+      const barcode = this.value;
+      if (barcode) {
+        fetch(`/api/get-material/${barcode}`)
+          .then(response => response.json())
+          .then(data => {
+            if (data.error) {
+              showMessage('错误：' + data.error, 'error');
+              currentMaterial = null;
+              document.getElementById('name').value = '';
+              document.getElementById('specification').value = '';
+            } else {
+              currentMaterial = data;
+              document.getElementById('name').value = data.name;
+              document.getElementById('specification').value = data.specification;
+              showMessage('物料信息获取成功', 'success');
+            }
+          })
+          .catch(error => {
+            showMessage('查询物料失败：' + error, 'error');
+          });
+      }
+    });
+
+    // 处理入库操作
+    function handleInbound() {
+      if (!currentMaterial) {
+        showMessage('请先输入条形码查询物料', 'error');
+        return;
+      }
+
+      const quantity = parseInt(document.getElementById('quantity').value);
+      const operator = document.getElementById('operator').value;
+      const remark = document.getElementById('remark').value;
+
+      if (!quantity || quantity <= 0) {
+        showMessage('请输入有效的入库数量', 'error');
+        return;
+      }
+
+      if (!operator) {
+        showMessage('请输入入库人员', 'error');
+        return;
+      }
+
+      const data = {
+        material_id: currentMaterial.id,
+        quantity: quantity,
+        operator: operator,
+        remark: remark
+      };
+
+      fetch('/api/inventory/in', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (result.success) {
+          showMessage('入库成功', 'success');
+          resetForm();
+          loadInventoryLogs();
+        } else {
+          showMessage('入库失败：' + result.message, 'error');
+        }
+      })
+      .catch(error => {
+        showMessage('入库操作失败：' + error, 'error');
+      });
+    }
+
+    // 重置表单
+    function resetForm() {
+      document.getElementById('barcode').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('specification').value = '';
+      document.getElementById('quantity').value = '';
+      document.getElementById('operator').value = '';
+      document.getElementById('remark').value = '';
+      currentMaterial = null;
+      document.getElementById('message').style.display = 'none';
+    }
+
+    // 加载入库记录
+    function loadInventoryLogs() {
+      fetch('/api/get-inventory-logs')
+        .then(response => response.json())
+        .then(logs => {
+          const tbody = document.getElementById('inventoryTable').querySelector('tbody');
+          tbody.innerHTML = '';
+
+          logs.forEach((log, index) => {
+            if (log.type === 'in') {
+              const row = document.createElement('tr');
+              row.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${log.material_name}</td>
+                <td>${log.specification || '-'}</td>
+                <td>${log.quantity}</td>
+                <td>${log.datetime}</td>
+                <td>${log.operator || '-'}</td>
+                <td>${log.remark || '-'}</td>
+              `;
+              tbody.appendChild(row);
+            }
+          });
+        })
+        .catch(error => {
+          console.error('加载入库记录失败：', error);
+        });
+    }
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageElement = document.getElementById('message');
+      messageElement.textContent = text;
+      messageElement.className = 'message ' + type;
+      messageElement.style.display = 'block';
+
+      // 3秒后自动隐藏
+      setTimeout(() => {
+        messageElement.style.display = 'none';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
